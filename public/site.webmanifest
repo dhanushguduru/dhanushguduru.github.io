@@ -1,0 +1,15 @@
+{
+  "name": "Dhanush Guduru — Robotics, CAD & Software Lab",
+  "short_name": "DG // LAB",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080a0f",
+  "theme_color": "#38bdf8",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

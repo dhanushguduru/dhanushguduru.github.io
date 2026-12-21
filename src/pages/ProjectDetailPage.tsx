@@ -1,12 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpen,
+  Check,
   CheckCircle2,
+  Copy,
   ExternalLink,
+  FolderGit2,
   Github,
   Play,
+  ShieldCheck,
+  Terminal,
   Wrench,
 } from 'lucide-react';
 import { PROJECTS } from '../data/projects';
@@ -14,8 +20,14 @@ import { BLOG_POSTS } from '../data/posts';
 
 export const ProjectDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const project = PROJECTS.find((p) => p.slug === slug);
+  const projectIndex = PROJECTS.findIndex((p) => p.slug === slug);
+  const project = projectIndex >= 0 ? PROJECTS[projectIndex] : undefined;
   const [selectedMediaIdx, setSelectedMediaIdx] = useState(0);
+  const [copiedClone, setCopiedClone] = useState(false);
+
+  useEffect(() => {
+    setSelectedMediaIdx(0);
+  }, [slug]);
 
   if (!project) {
     return (
@@ -32,11 +44,25 @@ export const ProjectDetailPage: React.FC = () => {
     );
   }
 
+  const prevProject = projectIndex > 0 ? PROJECTS[projectIndex - 1] : undefined;
+  const nextProject = projectIndex < PROJECTS.length - 1 ? PROJECTS[projectIndex + 1] : undefined;
+
   const relatedPost = project.relatedPostSlug
     ? BLOG_POSTS.find((b) => b.slug === project.relatedPostSlug)
     : undefined;
 
   const activeMedia = project.gallery[selectedMediaIdx];
+  const cloneCmd = `git clone ${project.repoUrl}.git`;
+
+  const handleCopyClone = async () => {
+    try {
+      await navigator.clipboard.writeText(cloneCmd);
+      setCopiedClone(true);
+      setTimeout(() => setCopiedClone(false), 1800);
+    } catch {
+      // Clipboard API unavailable
+    }
+  };
 
   return (
     <div className="bg-blueprint-grid py-10 sm:py-14">
@@ -92,9 +118,37 @@ export const ProjectDetailPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Clone Bar */}
+        <div
+          className="surface-card mt-6 flex flex-col justify-between gap-2 rounded-xl px-4 py-2.5 sm:flex-row sm:items-center"
+          style={{ backgroundColor: 'var(--bg-elevated)' }}
+        >
+          <div className="flex min-w-0 items-center gap-2 font-mono text-xs text-[var(--text-secondary)]">
+            <Terminal className="h-3.5 w-3.5 shrink-0 text-[var(--accent-primary)]" />
+            <span className="truncate">{cloneCmd}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleCopyClone}
+            className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] sm:self-auto"
+          >
+            {copiedClone ? (
+              <>
+                <Check className="h-3 w-3 text-[var(--accent-emerald)]" />
+                Copied
+              </>
+            ) : (
+              <>
+                <Copy className="h-3 w-3" />
+                Copy Clone
+              </>
+            )}
+          </button>
+        </div>
+
         {/* Media Switcher */}
-        {project.gallery.length > 0 && (
-          <div className="surface-card mt-8 overflow-hidden rounded-2xl">
+        {project.gallery.length > 0 && activeMedia && (
+          <div className="surface-card mt-6 overflow-hidden rounded-2xl">
             <div className="aspect-[16/9] w-full bg-black/95">
               <img
                 src={activeMedia.url}
@@ -145,12 +199,48 @@ export const ProjectDetailPage: React.FC = () => {
               </h3>
               <ul className="mt-3 space-y-2.5">
                 {project.architecture.map((point) => (
-                  <li key={point} className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
+                  <li
+                    key={point}
+                    className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]"
+                  >
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-emerald)]" />
                     <span>{point}</span>
                   </li>
                 ))}
               </ul>
+            </section>
+
+            {/* Verification Matrix */}
+            <section className="surface-card overflow-hidden rounded-2xl">
+              <div
+                className="flex items-center gap-2 border-b px-6 py-4"
+                style={{ borderColor: 'var(--border-hairline)' }}
+              >
+                <ShieldCheck className="h-4 w-4 text-[var(--accent-emerald)]" />
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                  Verification &amp; Benchmarks
+                </h2>
+              </div>
+              <div className="divide-y divide-[var(--border-hairline)]">
+                {project.verification.map((row) => (
+                  <div
+                    key={row.check}
+                    className="flex flex-col justify-between gap-2 px-6 py-3.5 sm:flex-row sm:items-center"
+                  >
+                    <div>
+                      <div className="text-sm font-medium text-[var(--text-primary)]">
+                        {row.check}
+                      </div>
+                      <div className="font-mono text-xs text-[var(--text-muted)]">
+                        {row.measured}
+                      </div>
+                    </div>
+                    <span className="inline-flex w-fit shrink-0 rounded-md bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent-emerald)]">
+                      {row.outcome}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </section>
 
             {/* Hardware / Architecture BOM Table */}
@@ -185,7 +275,7 @@ export const ProjectDetailPage: React.FC = () => {
             </section>
           </div>
 
-          {/* Right Sidebar: Key Specs + Related Post */}
+          {/* Right Sidebar: Key Specs + Repo Structure + Related Post */}
           <aside className="space-y-6 lg:col-span-5">
             <div className="surface-card rounded-2xl p-6">
               <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -217,6 +307,33 @@ export const ProjectDetailPage: React.FC = () => {
               </div>
             </div>
 
+            {/* Repository Structure */}
+            <div className="surface-card rounded-2xl p-6">
+              <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <FolderGit2 className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                <span>Repository Layout</span>
+              </div>
+              <div className="mt-4 space-y-2.5">
+                {project.repoPaths.map((rp) => (
+                  <a
+                    key={rp.path}
+                    href={`${project.repoUrl}/tree/main/${rp.path}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3.5 py-2.5 transition-colors hover:border-[var(--accent-primary)]"
+                  >
+                    <div className="flex items-center justify-between font-mono text-xs font-semibold text-[var(--accent-primary)]">
+                      <span>{rp.path}</span>
+                      <ExternalLink className="h-3 w-3 text-[var(--text-muted)]" />
+                    </div>
+                    <div className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                      {rp.description}
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </div>
+
             {relatedPost && (
               <Link
                 to={`/blog/${relatedPost.slug}`}
@@ -236,6 +353,44 @@ export const ProjectDetailPage: React.FC = () => {
             )}
           </aside>
         </div>
+
+        {/* Next / Previous Project Navigation */}
+        <nav
+          className="mt-12 grid gap-4 border-t border-[var(--border-hairline)] pt-8 sm:grid-cols-2"
+          aria-label="Project navigation"
+        >
+          {prevProject ? (
+            <Link
+              to={`/projects/${prevProject.slug}`}
+              className="surface-card group rounded-2xl p-5 transition hover:border-[var(--accent-primary)]"
+            >
+              <div className="flex items-center gap-1.5 font-mono text-xs text-[var(--text-muted)]">
+                <ArrowLeft className="h-3.5 w-3.5" />
+                PREVIOUS BUILD
+              </div>
+              <div className="mt-1.5 font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)]">
+                {prevProject.title}
+              </div>
+            </Link>
+          ) : (
+            <div />
+          )}
+
+          {nextProject && (
+            <Link
+              to={`/projects/${nextProject.slug}`}
+              className="surface-card group rounded-2xl p-5 text-right transition hover:border-[var(--accent-primary)]"
+            >
+              <div className="flex items-center justify-end gap-1.5 font-mono text-xs text-[var(--text-muted)]">
+                NEXT BUILD
+                <ArrowRight className="h-3.5 w-3.5" />
+              </div>
+              <div className="mt-1.5 font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-primary)]">
+                {nextProject.title}
+              </div>
+            </Link>
+          )}
+        </nav>
       </div>
     </div>
   );

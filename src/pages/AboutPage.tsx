@@ -1,9 +1,21 @@
-import React from 'react';
-import { Github, Linkedin, Mail, MapPin, Wrench } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Copy, Github, Linkedin, Mail, MapPin, Wrench } from 'lucide-react';
 import { CAPABILITIES, SITE_CONFIG } from '../data/site';
 import { PROJECTS } from '../data/projects';
 
 export const AboutPage: React.FC = () => {
+  const [copiedEmail, setCopiedEmail] = useState(false);
+
+  const handleCopyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(SITE_CONFIG.email);
+      setCopiedEmail(true);
+      setTimeout(() => setCopiedEmail(false), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
   return (
     <div className="bg-blueprint-grid py-12 sm:py-16">
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
@@ -33,6 +45,23 @@ export const AboutPage: React.FC = () => {
               <Mail className="h-4 w-4" />
               {SITE_CONFIG.email}
             </a>
+            <button
+              type="button"
+              onClick={handleCopyEmail}
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
+            >
+              {copiedEmail ? (
+                <>
+                  <Check className="h-4 w-4 text-[var(--accent-emerald)]" />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4" />
+                  Copy Email
+                </>
+              )}
+            </button>
             <a
               href={SITE_CONFIG.githubUrl}
               target="_blank"
@@ -91,10 +120,7 @@ export const AboutPage: React.FC = () => {
 
         {/* Open Source Index */}
         <div className="surface-card mt-12 overflow-hidden rounded-2xl">
-          <div
-            className="border-b px-6 py-4"
-            style={{ borderColor: 'var(--border-hairline)' }}
-          >
+          <div className="border-b px-6 py-4" style={{ borderColor: 'var(--border-hairline)' }}>
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               Featured Open-Source Repositories
             </h2>

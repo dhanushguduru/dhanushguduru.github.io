@@ -11,6 +11,17 @@ export interface ProjectBomItem {
   details: string;
 }
 
+export interface ProjectVerificationRow {
+  check: string;
+  outcome: 'PASS' | 'VERIFIED';
+  measured: string;
+}
+
+export interface ProjectRepoPath {
+  path: string;
+  description: string;
+}
+
 export interface ProjectMedia {
   label: string;
   url: string;
@@ -34,7 +45,9 @@ export interface Project {
   metrics: ProjectSpec[];
   gallery: ProjectMedia[];
   architecture: string[];
+  verification: ProjectVerificationRow[];
   bom: ProjectBomItem[];
+  repoPaths: ProjectRepoPath[];
   relatedPostSlug?: string;
 }
 
@@ -92,11 +105,23 @@ export const PROJECTS: Project[] = [
       'Outer 50 Hz yaw loop maintains heading via differential torque offsets, with a ±35° tilt safety cutout disabling BTS7960 EN pins.',
       'Every structural floor prints upright on Z=0 with zero supports using 5.8 mm 45° chamfers and side-entry captive M3 hex-nut pockets.',
     ],
+    verification: [
+      { check: 'Initial Tilt Recovery (MuJoCo)', outcome: 'VERIFIED', measured: '6.0° initial pitch stabilized without overshoot' },
+      { check: 'Forward Position Step', outcome: 'VERIFIED', measured: '+0.28 m closed-loop tracking' },
+      { check: 'Impulse Push Rejection', outcome: 'PASS', measured: '1.6 N at t = 4.20 s → 0.48° steady pitch' },
+      { check: 'Automated CI Simulation', outcome: 'PASS', measured: 'test_balance.py passes on GitHub Actions' },
+    ],
     bom: [
       { subsystem: 'Compute & IMU', component: 'ESP32 + MPU6050 PCB (50 × 70 mm)', details: 'Floor 2 on 6 mm filleted standoffs, 400 kHz I²C' },
       { subsystem: 'Motor Drivers', component: '2× BTS7960 43A H-Bridge', details: 'Floor 1 tapered standoffs, 20 kHz LEDC PWM' },
       { subsystem: 'Actuators', component: '2× JGB37-520 12V Geared Motors', details: '65 mm wheels, ±89.06 mm wheel track, 6 mm hex couplings' },
       { subsystem: 'Power', component: '3S 18650 Triangular Pack + LM2596S', details: 'Floor 3 strap tray + 41.41° tilted regulator pad' },
+    ],
+    repoPaths: [
+      { path: 'cad/', description: 'Fusion 360 (.f3d), STEP, STL, and slicer-ready 3MF parts' },
+      { path: 'firmware/', description: 'ESP-IDF v5 C++20 3-loop controller, PCNT & MPU6050 drivers' },
+      { path: 'simulation/', description: 'MuJoCo MJCF model, LQR Riccati solver & test_balance.py' },
+      { path: 'web/', description: 'Browser MuJoCo WebAssembly + Three.js interactive simulator' },
     ],
     relatedPostSlug: 'three-control-loops-esp32-balancer',
   },
@@ -153,11 +178,23 @@ export const PROJECTS: Project[] = [
       'OpenFOAM steady-state CFD extracts body drag (0.1113 N at 8 m/s) and 4.3% ducted hover downwash interference fed straight into the MuJoCo SimPlugin.',
       'Includes 6 verified simulation scenarios: flight mission, figure-8, square patrol, 5.5 m/s crosswind gust rejection, 1.5 m mid-air drop recovery, and 360° turntable.',
     ],
+    verification: [
+      { check: 'CalculiX 10G Landing Stress', outcome: 'PASS', measured: '< 0.02% of PLA yield strength' },
+      { check: 'CalculiX Modal Analysis', outcome: 'VERIFIED', measured: 'First 8 modes at 617.5 – 641.4 Hz' },
+      { check: 'OpenFOAM Drag & Downwash', outcome: 'VERIFIED', measured: '0.1113 N @ 8 m/s · 4.3% hover downwash loss' },
+      { check: 'Crosswind & Drop Recovery', outcome: 'PASS', measured: '5.5 m/s gust & 1.5 m mid-air drop stabilized' },
+    ],
     bom: [
       { subsystem: 'Airframe', component: 'DroneFrame Ducted PLA Chassis', details: '21.69 g solid PLA, 6×11 mm duct lightening windows' },
       { subsystem: 'Propulsion', component: '4× 8520 Coreless + 55 mm Props', details: 'Press-fit clamping pods with 0.8 mm flex slits' },
       { subsystem: 'Avionics', component: 'Seeed XIAO ESP32-S3 + MPU6050', details: '3.0 mm top-deck M2 silicone vibration-damping mounts' },
       { subsystem: 'Thermal', component: 'Center & Battery Cooling Vents', details: '7 mm deck & 5 mm battery-tray airflow cutouts' },
+    ],
+    repoPaths: [
+      { path: 'cad/', description: 'Fusion 360 assembly, FreeCAD FCStd, STEP, STL & 3MF exports' },
+      { path: 'docs/ANALYSIS.md', description: 'CalculiX FEM & OpenFOAM CFD methodology and results' },
+      { path: 'docs/BOM.md', description: '74.49 g full mass budget and component breakdown' },
+      { path: 'simulation/mujoco/', description: 'MJCF drone model, SimPlugin & Dear ImGui flight UI' },
     ],
     relatedPostSlug: 'simulating-cad-in-mujoco-wasm',
   },
@@ -213,11 +250,21 @@ export const PROJECTS: Project[] = [
       'Vertical spatial packaging places 4× N20 motors + HG7881 driver on the lower tier (Z=3–17 mm), 50×70 mm controller PCB in the middle, and 3S 18650 pack under the 3.5 mm lid.',
       'Calibrated MuJoCo model matches exact CAD mass (410.0 g), wheel track, and simulated MPU6050 accelerometer/gyro sites for heading-hold control.',
     ],
+    verification: [
+      { check: 'Calibrated Mass Budget', outcome: 'VERIFIED', measured: '410.0 g total (362 g body + 4×12 g wheels)' },
+      { check: 'Support-Free Printability', outcome: 'PASS', measured: '45° vents, USB-C peak & flat-print lid' },
+      { check: 'Ramp & Bump Arena Rollout', outcome: 'PASS', measured: '10 s climb, bump cross & skid-steer turn' },
+    ],
     bom: [
       { subsystem: 'Chassis', component: '4WD_Chassis_Base + Lid', details: '121.78 g PLA, 4× M3 counterbored lid fasteners' },
       { subsystem: 'Drivetrain', component: '4× N20 100 RPM + 34 mm Wheels', details: 'HG7881 4-channel H-bridge driver' },
       { subsystem: 'Compute & IMU', component: 'XIAO ESP32-S3 + MPU6050', details: '50×70 mm proto PCB + MP1584 5V buck' },
       { subsystem: 'Battery & Switch', component: '3S 18650 + KCD1-11 + LX-LISC-V2', details: 'Balanced USB-C charger bay & rear rocker switch' },
+    ],
+    repoPaths: [
+      { path: 'robot_4wd_rover/model.xml', description: 'SI-calibrated MuJoCo MJCF model with MPU6050 sensor sites' },
+      { path: 'docs/images/', description: 'Fusion 360 renders, arena snapshots & turntable keyframes' },
+      { path: 'docs/videos/', description: 'Exploded assembly, 6-stage build & ramp rollout videos' },
     ],
     relatedPostSlug: 'support-free-fdm-robotics-design',
   },
@@ -245,9 +292,17 @@ export const PROJECTS: Project[] = [
       'Separates natural-language intent parsing from parameterized/read-scoped query execution.',
       'Presents both the generated SQL statement and tabular query result so users can verify accuracy.',
     ],
+    verification: [
+      { check: 'Schema-Aware Prompting', outcome: 'VERIFIED', measured: 'Introspects table & column metadata prior to generation' },
+      { check: 'Standalone Runner', outcome: 'PASS', measured: 'Reproducible venv + requirements.txt launch via app.py' },
+    ],
     bom: [
       { subsystem: 'Application', component: 'app.py', details: 'Interactive chat loop and query orchestration' },
       { subsystem: 'Dependencies', component: 'requirements.txt', details: 'Isolated Python virtual environment setup' },
+    ],
+    repoPaths: [
+      { path: 'app.py', description: 'Main conversational UI and query orchestration entrypoint' },
+      { path: 'requirements.txt', description: 'Pinned Python dependencies for clean virtualenvs' },
     ],
     relatedPostSlug: 'building-nl-to-sql-assistant',
   },

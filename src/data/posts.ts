@@ -1,6 +1,13 @@
+export interface BlogTable {
+  headers: string[];
+  rows: string[][];
+}
+
 export interface BlogSection {
+  id: string;
   heading: string;
   paragraphs: string[];
+  table?: BlogTable;
   code?: {
     language: string;
     filename?: string;
@@ -18,6 +25,7 @@ export interface BlogPost {
   subtitle: string;
   date: string;
   readTime: string;
+  featured?: boolean;
   category: 'Control Theory' | 'CAD & DFM' | 'MuJoCo & CAE' | 'Software';
   tags: string[];
   relatedProjectSlug?: string;
@@ -32,22 +40,30 @@ export const BLOG_POSTS: BlogPost[] = [
       'Breaking down how a two-wheeled robot stays upright at 500 Hz with ESP-IDF v5 C++20, hardware PCNT quadrature counters, and 20 kHz LEDC PWM.',
     date: '2026-12-20',
     readTime: '7 min read',
+    featured: true,
     category: 'Control Theory',
     tags: ['ESP-IDF', 'C++20', 'LQR', 'PID', 'FreeRTOS'],
     relatedProjectSlug: 'esp32-self-balancing-robot',
     sections: [
       {
+        id: 'why-single-loop-fails',
         heading: 'Why Single-Loop PID Isn’t Enough',
         paragraphs: [
           'A naive single-loop pitch PID controller can keep a balancing robot upright for a few seconds, but it inevitably drifts across the room. As soon as the center of mass has a tiny static offset or the floor isn’t perfectly level, the robot accelerates indefinitely trying to chase zero pitch.',
           'The clean fix is a cascaded three-loop architecture running at separated time scales: an inner 500 Hz attitude loop that reacts immediately to pitch tilt, a middle 100 Hz velocity/position loop that tilts the desired pitch setpoint to hold position, and an outer 50 Hz yaw loop that keeps heading locked.',
         ],
-        callout: {
-          title: 'Loop Rates & Timing Budget',
-          body: 'Inner Attitude: 500 Hz (2 ms) · Middle Velocity/Position: 100 Hz (10 ms) · Outer Yaw: 50 Hz (20 ms) · Safety Cutout: |θ| > 35° disables BTS7960 EN pins immediately.',
+        table: {
+          headers: ['Loop', 'Rate', 'Controller', 'Inputs', 'Output'],
+          rows: [
+            ['1. Inner Attitude', '500 Hz (2 ms)', 'PD + I', 'MPU6050 pitch θ, rate θ̇', 'Base wheel drive u_bal'],
+            ['2. Middle Vel / Pos', '100 Hz (10 ms)', 'PI + P', 'PCNT velocity v & position x', 'Pitch setpoint θ_sp (±8° max)'],
+            ['3. Outer Heading', '50 Hz (20 ms)', 'P', 'MPU6050 yaw rate ψ̇', 'Differential offset ±Δu'],
+            ['Safety Cutout', '500 Hz', 'Threshold', '|θ| > 35°', 'Disables BTS7960 EN pins'],
+          ],
         },
       },
       {
+        id: 'hardware-timing',
         heading: 'Hardware Timing: PCNT Quadrature & 20 kHz Silent PWM',
         paragraphs: [
           'Software interrupt encoders miss edges under load. On the ESP32, the built-in Pulse Counter (PCNT) peripheral decodes 4× quadrature channels in hardware at 1320 CPR with glitch filtering, leaving the CPU completely free.',
@@ -55,7 +71,7 @@ export const BLOG_POSTS: BlogPost[] = [
         ],
         code: {
           language: 'cpp',
-          filename: 'firmware/main/balance_controller.cpp (conceptual loop)',
+          filename: 'firmware/main/balance_controller.cpp',
           snippet: `// 500 Hz deterministic FreeRTOS tick (vTaskDelayUntil)
 const float theta_err = theta_setpoint - mpu.pitch_rad();
 const float u_bal = kp_pitch * theta_err - kd_pitch * mpu.pitch_rate() + ki_pitch * err_int;
@@ -71,11 +87,16 @@ const float u_right = u_bal + delta_yaw;`,
         },
       },
       {
+        id: 'mujoco-lqr-validation',
         heading: 'Validating Gains in MuJoCo LQR Before Flashing',
         paragraphs: [
           'Before risking stripped gears or runaway wheels on a desk, I exported the Fusion 360 chassis inertia and motor limits into MuJoCo 4.2 and solved the continuous-time Algebraic Riccati Equation over [x, x_dot, pitch, pitch_dot].',
           'In simulation, the robot recovers cleanly from a 6° initial tilt, executes a +0.28 m position step, and absorbs a 1.6 N lateral impulse at t = 4.20 s while settling back to 0.48° steady pitch.',
         ],
+        callout: {
+          title: 'Verified Simulation Benchmark',
+          body: '6° initial pitch recovery + 0.28 m forward step + 1.6 N disturbance impulse rejected without falling (steady pitch = 0.48°).',
+        },
       },
     ],
   },
@@ -91,13 +112,24 @@ const float u_right = u_bal + delta_yaw;`,
     relatedProjectSlug: 'micro-rover-4wd',
     sections: [
       {
+        id: 'print-bed-first',
         heading: 'Designing Around the Print Bed From Sketch #1',
         paragraphs: [
           'Support material ruins fastener tolerances, scars internal electronics bays, and wastes filament. When designing the 3-tier self-balancing robot and the 99 × 70 × 67 mm MicroRover-4WD chassis, every overhang was constrained directly inside Fusion 360 so the slicer never needs a single support pillar.',
           'All vertical walls, standoffs, and battery trays start flat at Z=0 with 0.6–0.8 mm bottom perimeter chamfers to neutralize elephant’s foot so stacked floors seat flush on the first print.',
         ],
+        table: {
+          headers: ['DFM Feature', 'Geometry Spec', 'Purpose'],
+          rows: [
+            ['Boss Undersides', '5.8 mm × 45° chamfer', 'Self-supporting overhangs under top pockets'],
+            ['Base Perimeter', '0.6–0.8 mm chamfer', 'Elephant-foot relief for flush floor stacking'],
+            ['Captive M3 Slots', '5.8 × 3.0 mm side pocket', 'Captive 5.5 mm hex nuts with V-stop seating'],
+            ['N20 Snap Cradles', '10.80 mm throat + 45° bevel', 'Tool-less top-down gearmotor insertion'],
+          ],
+        },
       },
       {
+        id: 'captive-nuts-and-cradles',
         heading: 'Captive Hex Nuts & Snap-In Motor Cradles',
         paragraphs: [
           'Heat-set inserts are great, but side-entry captive M3 hex-nut pockets (5.8 × 3.0 mm slots with 45° peaked ceilings) require zero soldering iron work and resist pull-out through solid PLA shear.',
@@ -122,6 +154,7 @@ const float u_right = u_bal + delta_yaw;`,
     relatedProjectSlug: 'micro-quadcopter-8520',
     sections: [
       {
+        id: 'why-cad-renders-lie',
         heading: 'Why CAD Renders Lie (and Physics Doesn’t)',
         paragraphs: [
           'A pretty Fusion 360 render won’t tell you if your 74.5 g micro quadcopter frame resonates with motor harmonics, or whether a 4.3% hover downwash penalty saturates brushed 8520 motors.',
@@ -129,11 +162,21 @@ const float u_right = u_bal + delta_yaw;`,
         ],
       },
       {
+        id: 'cae-to-mujoco-pipeline',
         heading: 'Injecting OpenFOAM & CalculiX Into MuJoCo',
         paragraphs: [
           'For the 8520 Micro Quadcopter, CalculiX modal analysis confirmed the first 8 structural modes sit between 617.5 Hz and 641.4 Hz with < 0.02% PLA yield stress under a 10G landing shock.',
           'Meanwhile, OpenFOAM steady-state CFD measured body drag (0.1113 N at 8 m/s, CdA = 0.00289 m²) and 4.3% ducted hover downwash loss. Plugging those exact aerodynamic coefficients into the MuJoCo SimPlugin makes wind-gust rejection (5.5 m/s) and 1.5 m drop-recovery tests genuinely predictive.',
         ],
+        table: {
+          headers: ['Solver', 'Check', 'Measured Value'],
+          rows: [
+            ['CalculiX FEM', '10G Landing Stress', '< 0.02% PLA yield strength'],
+            ['CalculiX FEM', 'First 8 Vibration Modes', '617.5 – 641.4 Hz'],
+            ['OpenFOAM CFD', 'Body Drag @ 8 m/s', '0.1113 N (CdA 0.00289 m²)'],
+            ['OpenFOAM CFD', 'Hover Downwash Loss', '4.3% thrust penalty'],
+          ],
+        },
         code: {
           language: 'yaml',
           filename: '.github/workflows/deploy-pages.yml',
@@ -160,6 +203,7 @@ const float u_right = u_bal + delta_yaw;`,
     relatedProjectSlug: 'sql-chat-bot',
     sections: [
       {
+        id: 'schema-grounding',
         heading: 'Grounding Queries in Live Schema Metadata',
         paragraphs: [
           'Unconstrained natural-language-to-SQL generation fails fast when column names are guessed. Injecting exact table schemas, foreign key relationships, and sample row types before inference keeps generated SQL deterministic.',

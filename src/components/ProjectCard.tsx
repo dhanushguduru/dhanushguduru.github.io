@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Database, ExternalLink, Play } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ExternalLink, Play } from 'lucide-react';
 import { Project } from '../data/projects';
 
 interface ProjectCardProps {
@@ -24,11 +24,21 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
         ) : (
-          <div className="bg-blueprint-grid flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--accent-primary)]">
-              <Database className="h-6 w-6" />
+          <div className="bg-blueprint-grid flex h-full w-full flex-col items-center justify-center gap-4 px-6">
+            <div className="flex flex-wrap items-center justify-center gap-2 font-mono text-[11px]">
+              <span className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-[var(--text-primary)]">
+                Natural Language
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+              <span className="rounded-lg border border-[var(--accent-primary)] bg-[var(--accent-primary-soft)] px-3 py-1.5 font-semibold text-[var(--accent-primary)]">
+                Schema-Aware SQL
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+              <span className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-[var(--accent-emerald)]">
+                Tabular Result
+              </span>
             </div>
-            <span className="font-mono text-xs text-[var(--text-muted)]">
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">
               {project.tags.join(' · ')}
             </span>
           </div>
@@ -112,7 +122,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({ project }) => {
             to={`/projects/${project.slug}`}
             className="inline-flex items-center gap-1 text-[var(--accent-primary)] hover:underline"
           >
-            Inspect Specs &amp; CAD
+            Specs, CAD &amp; Verification
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
 

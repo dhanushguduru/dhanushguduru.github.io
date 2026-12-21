@@ -6,12 +6,13 @@ import {
   BookOpen,
   Cpu,
   ExternalLink,
+  GitBranch,
   Github,
   Layers,
   Play,
   Sparkles,
 } from 'lucide-react';
-import { CAPABILITIES, SITE_CONFIG } from '../data/site';
+import { CAPABILITIES, PIPELINE_STAGES, SITE_CONFIG } from '../data/site';
 import { PROJECTS, ProjectCategory } from '../data/projects';
 import { BLOG_POSTS } from '../data/posts';
 import { ProjectCard } from '../components/ProjectCard';
@@ -38,10 +39,10 @@ export const HomePage: React.FC = () => {
           <div className="lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1 font-mono text-xs text-[var(--accent-primary)]">
               <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--accent-emerald)]" />
-              OPEN HARDWARE · ROBOTICS · EMBEDDED SYSTEMS
+              ROBOTICS · EMBEDDED C++20 · CAD &amp; SIMULATION
             </div>
 
-            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl lg:leading-[1.08]">
+            <h1 className="mt-5 text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl lg:leading-[1.07]">
               Physical machines,{' '}
               <span className="text-[var(--accent-primary)]">verified in physics</span> before
               silicon.
@@ -94,7 +95,7 @@ export const HomePage: React.FC = () => {
 
           {/* Right Column: Interactive Live Lab Switcher */}
           <div className="lg:col-span-6">
-            <div className="surface-card overflow-hidden rounded-2xl">
+            <div className="surface-card relative overflow-hidden rounded-2xl">
               <div
                 className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3"
                 style={{
@@ -125,7 +126,7 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="relative aspect-[16/10] w-full bg-black/90">
+              <div className="relative aspect-[16/10] w-full bg-black/95">
                 <img
                   src={activeSim.previewGif || activeSim.coverImage}
                   alt={`${activeSim.title} MuJoCo Simulation`}
@@ -139,17 +140,25 @@ export const HomePage: React.FC = () => {
                       </div>
                       <div className="text-base font-semibold text-white">{activeSim.title}</div>
                     </div>
-                    {activeSim.liveSimUrl && (
-                      <a
-                        href={activeSim.liveSimUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-400 px-3 py-1.5 font-mono text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/projects/${activeSim.slug}`}
+                        className="hidden rounded-lg border border-white/25 bg-black/50 px-2.5 py-1.5 font-mono text-xs text-white backdrop-blur-sm transition hover:border-white sm:inline-flex"
                       >
-                        Launch Sim
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </a>
-                    )}
+                        Specs
+                      </Link>
+                      {activeSim.liveSimUrl && (
+                        <a
+                          href={activeSim.liveSimUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-400 px-3 py-1.5 font-mono text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
+                        >
+                          Launch Sim
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -171,8 +180,44 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
+      {/* Hardware-to-Silicon Engineering Pipeline */}
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="surface-card rounded-2xl p-6 sm:p-7">
+          <div className="flex flex-col justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-2 font-mono text-xs font-semibold text-[var(--accent-primary)]">
+              <GitBranch className="h-3.5 w-3.5" />
+              <span>END-TO-END ENGINEERING WORKFLOW</span>
+            </div>
+            <span className="font-mono text-xs text-[var(--text-muted)]">
+              CAD → CAE → MuJoCo Twin → Embedded Silicon
+            </span>
+          </div>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {PIPELINE_STAGES.map((stage) => (
+              <div
+                key={stage.step}
+                className="relative rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-4"
+              >
+                <div className="flex items-center justify-between font-mono text-[11px]">
+                  <span className="font-semibold text-[var(--accent-primary)]">{stage.step}</span>
+                  <span className="text-[var(--text-muted)]">{stage.artifact}</span>
+                </div>
+                <h3 className="mt-2 text-sm font-bold text-[var(--text-primary)]">{stage.title}</h3>
+                <div className="mt-0.5 font-mono text-[11px] text-[var(--accent-amber)]">
+                  {stage.subtitle}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {stage.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Capabilities Strip */}
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {CAPABILITIES.map((cap) => (
             <div key={cap.id} className="surface-card rounded-2xl p-5">
@@ -309,8 +354,7 @@ export const HomePage: React.FC = () => {
         <div
           className="surface-card flex flex-col items-start justify-between gap-6 rounded-2xl p-7 sm:flex-row sm:items-center sm:p-9"
           style={{
-            background:
-              'linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-elevated) 100%)',
+            background: 'linear-gradient(135deg, var(--bg-surface) 0%, var(--bg-elevated) 100%)',
           }}
         >
           <div>
